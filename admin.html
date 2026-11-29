@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Administration — The Lost MC Shop</title>
+    <title>Administration — Mayans MC San Andreas</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏍️</text></svg>">
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <style>
         :root {
             --black:#080A0E;--dark:#0D1117;--dark2:#141922;--dark3:#1C2333;
-            --border:#2A3347;--red:#C8152A;--gold:#C9A84C;
+            --border:#2A3347;--red:#1a7a3a;--gold:#C9A84C;
             --text:#E8EDF5;--text-muted:#6B7A99;--text-dim:#3D4F6E;
             --green:#22c55e;--blue:#3b82f6;--purple:#a78bfa;
             --sidebar-w:260px;
@@ -141,8 +141,8 @@
 <body>
 <aside class="sidebar">
     <div class="sidebar-logo" style="padding:20px 16px 16px;">
-        <img src="https://hannibalgta.github.io/thelostmcshop/logo.png" alt="Lost MC" style="width:160px;max-width:90%;filter:drop-shadow(0 0 16px rgba(200,21,42,0.5)) brightness(1.05);image-rendering:-webkit-optimize-contrast;image-rendering:crisp-edges;">
-        <div class="sidebar-title" style="margin-top:10px;font-size:14px;letter-spacing:4px;">THE <span>LOST</span> MC SHOP</div>
+        <img src="https://hannibalgta.github.io/thelostmcshop/logo.png" alt="Mayans MC" style="width:160px;max-width:90%;filter:drop-shadow(0 0 16px rgba(26,122,58,0.5)) brightness(1.05);image-rendering:-webkit-optimize-contrast;image-rendering:crisp-edges;">
+        <div class="sidebar-title" style="margin-top:10px;font-size:14px;letter-spacing:4px;">MAYANS MC <span>SHOP</span></div>
     </div>
     <nav class="sidebar-nav">
         <div class="nav-section">Navigation</div>
@@ -241,7 +241,7 @@
         <div class="modal-title" id="modal-promo-title">➕ NOUVEAU CODE PROMO</div>
         <input type="hidden" id="promo-id">
         <div class="form-grid">
-            <div class="form-group"><label class="form-label">Code</label><input class="form-input" id="promo-code" placeholder="LOST2026" style="text-transform:uppercase"></div>
+            <div class="form-group"><label class="form-label">Code</label><input class="form-input" id="promo-code" placeholder="MAYMC2026" style="text-transform:uppercase"></div>
             <div class="form-group"><label class="form-label">Réduction (%)</label><input class="form-input" id="promo-taux" type="number" min="1" max="99" placeholder="10"></div>
             <div class="form-group"><label class="form-label">Réutilisable</label>
                 <select class="form-select" id="promo-reutil">
@@ -779,7 +779,7 @@ async function confirmArchive(purge){
     XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(cmdRows),'Commandes')
     const detailRows=archiveCandidates.flatMap(o=>(o.details_commande||[]).map(d=>({'Référence':o.ref_commande,'Article':d.nom_article,'Quantité':d.quantite,'Prix':d.prix_achat})))
     XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(detailRows),'Détails')
-    XLSX.writeFile(wb,`archive_lostmc_${document.getElementById('archive-date').value.replace(/-/g,'')}.xlsx`)
+    XLSX.writeFile(wb,`archive_mayansMC_${document.getElementById('archive-date').value.replace(/-/g,'')}.xlsx`)
     if(purge){
         const ids=archiveCandidates.map(o=>o.id)
         try{await callApi('delete_commandes_bulk',{ids});await reloadCurrentTab();showToast('✅ Archivage terminé !','success')}
