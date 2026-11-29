@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Lost MC Shop</title>
+    <title>Mayans MC San Andreas</title>
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -12,7 +12,7 @@
             --dark2: #141922;
             --dark3: #1C2333;
             --border: #2A3347;
-            --red: #C8152A;
+            --red: #1a7a3a;
             --red-glow: rgba(200,21,42,0.4);
             --gold: #C9A84C;
             --text: #E8EDF5;
@@ -119,7 +119,7 @@
         }
 
         @keyframes logoPulse {
-            0%, 100% { filter: drop-shadow(0 0 20px rgba(200,21,42,0.5)) drop-shadow(0 0 40px rgba(200,21,42,0.2)); }
+            0%, 100% { filter: drop-shadow(0 0 20px rgba(26,122,58,0.5)) drop-shadow(0 0 40px rgba(200,21,42,0.2)); }
             50% { filter: drop-shadow(0 0 40px rgba(200,21,42,0.8)) drop-shadow(0 0 80px rgba(200,21,42,0.4)); }
         }
 
@@ -138,7 +138,7 @@
         }
 
         .logo-title span {
-            background: linear-gradient(180deg, #ff3a4a 0%, #C8152A 50%, #8B0F1D 100%);
+            background: linear-gradient(180deg, #ff3a4a 0%, #1a7a3a 50%, #8B0F1D 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             background-clip: text;
@@ -379,19 +379,19 @@
 
 <div class="page">
     <div class="logo-wrap">
-        <img class="logo-img" src="./logo.png" alt="The Lost MC">
-        <div class="logo-title">THE <span>LOST</span> MC<br>SHOP</div>
+        <img class="logo-img" src="./logo.png" alt="Mayans MC San Andreas">
+        <div class="logo-title">MAYANS MC<br><span>SHOP</span></div>
         <div class="logo-sub">Armurerie • Équipement • Munitions</div>
     </div>
 
     <div class="login-card">
         <div class="card-icon">🔐</div>
         <div class="card-title">Accès Restreint</div>
-        <div class="card-desc">Réservé aux membres du serveur<br><strong style="color:var(--gold)">The Lost MC</strong></div>
+        <div class="card-desc">Réservé aux membres du serveur<br><strong style="color:var(--gold)">Mayans MC San Andreas</strong></div>
 
         <div class="denied-banner" id="denied-banner">
             <strong>⛔ Accès refusé</strong>
-            <p>Vous devez être membre du serveur Discord <a href="https://discord.gg/zGqbruG9Bt" target="_blank">The Lost MC</a> et posséder le rôle <strong>@Citoyen</strong> pour accéder à la boutique.</p>
+            <p>Vous devez être membre du serveur Discord <a href="https://discord.gg/YxU8BQwjTg" target="_blank">Mayans MC San Andreas</a> et posséder le rôle <strong>@Citoyen</strong> pour accéder à la boutique.</p>
         </div>
 
         <button class="btn-discord" id="btn-login" onclick="loginDiscord()">
@@ -407,13 +407,13 @@
 
         <div class="notice">
             <strong>⚠️ Accès conditionnel</strong><br>
-            Vous devez être membre du serveur Discord <a href="https://discord.gg/zGqbruG9Bt" target="_blank">The Lost MC</a> pour accéder à cette boutique.
+            Vous devez être membre du serveur Discord <a href="https://discord.gg/YxU8BQwjTg" target="_blank">Mayans MC San Andreas</a> pour accéder à cette boutique.
         </div>
     </div>
 
     <div class="status-bar">
         <div class="status-dot"></div>
-        SYSTÈME OPÉRATIONNEL — LOST MC SHOP V2
+        SYSTÈME OPÉRATIONNEL — MAYANS MC SHOP
     </div>
 </div>
 
@@ -430,7 +430,7 @@ function createFlames() {
         ['#ff6b00','#ff3a00','#ff0000'],
         ['#ff8c00','#ff6b00','#ff3a00'],
         ['#ffaa00','#ff8c00','#ff6b00'],
-        ['#C8152A','#8B0F1D','#ff3a00'],
+        ['#1a7a3a','#8B0F1D','#ff3a00'],
     ]
     for (let i = 0; i < 18; i++) {
         const flame = document.createElement('div')
