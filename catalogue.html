@@ -1207,7 +1207,7 @@ function generateRef(items, dbId) {
     const now = new Date()
     const yy = String(now.getFullYear()).slice(-2)
     const day = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000)
-    return `LOST-${type}${yy}${String(day % 100).padStart(2,'0')}-${dbId}`
+    return `MAYMC-${type}${yy}${String(day % 100).padStart(2,'0')}-${dbId}`
 }
 
 // ── NOTIFICATIONS ─────────────────────────────────────────────────────
