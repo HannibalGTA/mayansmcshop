@@ -432,14 +432,21 @@ function renderOrders() {
                     <thead><tr><th>Article</th><th>Qté</th><th style="text-align:right">Sous-total</th></tr></thead>
                     <tbody>
                         ${details.map(d => `<tr>
-                            <td>${esc(d.nom_article)}</td>
+                            <td>${esc(d.nom_article)} <span style="font-size:10px;padding:1px 5px;border-radius:3px;font-weight:700;background:${d.currency_type==='sale'?'rgba(201,168,76,0.15)':'rgba(34,197,94,0.15)'};color:${d.currency_type==='sale'?'#C9A84C':'#22c55e'};border:1px solid ${d.currency_type==='sale'?'rgba(201,168,76,0.3)':'rgba(34,197,94,0.3)'}">${d.currency_type==='sale'?'💸 Sale':'💵 Propre'}</span></td>
                             <td>x${d.quantite}</td>
-                            <td class="subtotal">${(d.prix_achat * d.quantite).toLocaleString()} $</td>
+                            <td class="subtotal" style="color:${d.currency_type==='sale'?'#C9A84C':'#22c55e'}">${(d.prix_achat * d.quantite).toLocaleString()} $</td>
                         </tr>`).join('')}
-                        <tr style="font-weight:700">
-                            <td colspan="2">TOTAL</td>
-                            <td class="subtotal">${total.toLocaleString()} $</td>
-                        </tr>
+                        ${(() => {
+                            const propre = details.filter(d => d.currency_type !== 'sale').reduce((s,d) => s + d.prix_achat * d.quantite, 0)
+                            const sale = details.filter(d => d.currency_type === 'sale').reduce((s,d) => s + d.prix_achat * d.quantite, 0)
+                            const taux = o.taux_promo || 0
+                            const pPropre = taux ? Math.ceil(propre * (1-taux/100) / 100)*100 : propre
+                            const pSale = taux ? Math.ceil(sale * (1-taux/100) / 100)*100 : sale
+                            if (propre > 0 && sale > 0) return `
+                                <tr style="font-weight:700"><td colspan="2">💵 Total propre</td><td class="subtotal" style="color:#22c55e">${pPropre.toLocaleString()} $</td></tr>
+                                <tr style="font-weight:700"><td colspan="2">💸 Total sale</td><td class="subtotal" style="color:#C9A84C">${pSale.toLocaleString()} $</td></tr>`
+                            return `<tr style="font-weight:700"><td colspan="2">TOTAL</td><td class="subtotal" style="color:${sale>0?'#C9A84C':'#22c55e'}">${total.toLocaleString()} $</td></tr>`
+                        })()}
                     </tbody>
                 </table>
                 <div class="order-footer">
