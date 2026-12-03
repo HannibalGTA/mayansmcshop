@@ -212,7 +212,8 @@
         <input type="hidden" id="article-id">
         <div class="form-grid">
             <div class="form-group full"><label class="form-label">Nom</label><input class="form-input" id="article-name" placeholder="Fusil à pompe..."></div>
-            <div class="form-group"><label class="form-label">Prix ($)</label><input class="form-input" id="article-price" type="number" placeholder="50000"></div>
+            <div class="form-group"><label class="form-label">Prix propre 💵 ($)</label><input class="form-input" id="article-price" type="number" placeholder="50000"></div>
+            <div class="form-group"><label class="form-label">Prix sale 💸 ($)</label><input class="form-input" id="article-price-sale" type="number" placeholder="Optionnel"></div>
             <div class="form-group"><label class="form-label">Catégorie</label>
                 <select class="form-select" id="article-cat">
                     <option value="weapons">Armes à feu</option>
@@ -801,6 +802,7 @@ function openArticleModal(id=null){
         if(!a)return
         document.getElementById('article-name').value=a.name||''
         document.getElementById('article-price').value=a.price||''
+        document.getElementById('article-price-sale').value=a.price_sale||''
         document.getElementById('article-cat').value=a.cat||'weapons'
         document.getElementById('article-desc').value=a.description||''
         document.getElementById('article-mag').value=a.mag||''
@@ -808,7 +810,7 @@ function openArticleModal(id=null){
         document.getElementById('article-img').value=a.img_url||''
         document.getElementById('article-dispo').value=String(a.disponible!==false)
     }else{
-        ['article-name','article-price','article-desc','article-mag','article-badge','article-img'].forEach(i=>document.getElementById(i).value='')
+        ['article-name','article-price','article-price-sale','article-desc','article-mag','article-badge','article-img'].forEach(i=>document.getElementById(i).value='')
         document.getElementById('article-cat').value='weapons'
         document.getElementById('article-dispo').value='true'
     }
@@ -819,8 +821,9 @@ async function saveArticle(){
     const id=document.getElementById('article-id').value
     const name=document.getElementById('article-name').value.trim()
     const price=parseInt(document.getElementById('article-price').value)
+    const priceSale=parseInt(document.getElementById('article-price-sale').value)||null
     if(!name||!price){showToast('Nom et prix requis','error');return}
-    const articleData={name,price,description:document.getElementById('article-desc').value.trim()||null,mag:document.getElementById('article-mag').value.trim()||null,cat:document.getElementById('article-cat').value,badge_label:document.getElementById('article-badge').value.trim()||null,img_url:document.getElementById('article-img').value.trim()||null,disponible:document.getElementById('article-dispo').value==='true',sort_order:id?catalog.find(x=>x.id===parseInt(id))?.sort_order||0:Math.max(0,...catalog.filter(x=>x.cat===document.getElementById('article-cat').value).map(x=>x.sort_order||0))+1}
+    const articleData={name,price,price_sale:priceSale,description:document.getElementById('article-desc').value.trim()||null,mag:document.getElementById('article-mag').value.trim()||null,cat:document.getElementById('article-cat').value,badge_label:document.getElementById('article-badge').value.trim()||null,img_url:document.getElementById('article-img').value.trim()||null,disponible:document.getElementById('article-dispo').value==='true',sort_order:id?catalog.find(x=>x.id===parseInt(id))?.sort_order||0:Math.max(0,...catalog.filter(x=>x.cat===document.getElementById('article-cat').value).map(x=>x.sort_order||0))+1}
     try{
         await callApi('upsert_article',{id:id?parseInt(id):null,data:articleData})
         closeModal('modal-article')
@@ -912,8 +915,9 @@ async function saveMateriaux(){
         article_id:selectedArticleId,
         materiau_id:m.id,
         quantite:parseInt(document.getElementById('mat-'+m.id+'-qty')?.value)||0,
-        prix_fabrication:parseInt(document.getElementById('mat-'+m.id+'-prix')?.value)||0
-    })).filter(u=>u.quantite>0||u.prix_fabrication>0)
+        prix_fabrication:parseInt(document.getElementById('mat-'+m.id+'-prix')?.value)||0,
+        prix_fabrication_sale:parseInt(document.getElementById('mat-'+m.id+'-prix-sale')?.value)||0
+    })).filter(u=>u.quantite>0||u.prix_fabrication>0||u.prix_fabrication_sale>0)
     try{
         await callApi('save_article_materiaux',{article_id:selectedArticleId,items})
         const{data:am}=await sb.from('article_materiaux').select('*')
@@ -982,7 +986,10 @@ function selectArticleForMat(id) {
             <span style="flex:1;font-size:13px;font-weight:500">${esc(m.nom)}</span>
             <span style="font-size:11px;color:var(--text-dim);font-family:'JetBrains Mono',monospace">${m.col_type==='prix'?'💰 Prix $':'📦 Qté'}</span>
             ${m.col_type==='prix'
-                ? `<input id="mat-${m.id}-prix" type="number" value="${existing?.prix_fabrication||0}" min="0" placeholder="0" style="width:100px;padding:6px 10px;background:var(--dark);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px">`
+                ? `<div style="display:flex;flex-direction:column;gap:4px">
+                     <div style="display:flex;align-items:center;gap:6px"><span style="font-size:11px;color:var(--green);min-width:20px">💵</span><input id="mat-${m.id}-prix" type="number" value="${existing?.prix_fabrication||0}" min="0" placeholder="0" style="width:90px;padding:5px 8px;background:var(--dark);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px"></div>
+                     <div style="display:flex;align-items:center;gap:6px"><span style="font-size:11px;color:var(--gold);min-width:20px">💸</span><input id="mat-${m.id}-prix-sale" type="number" value="${existing?.prix_fabrication_sale||0}" min="0" placeholder="0" style="width:90px;padding:5px 8px;background:var(--dark);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px"></div>
+                   </div>`
                 : `<input id="mat-${m.id}-qty" type="number" value="${existing?.quantite||0}" min="0" placeholder="0" style="width:80px;padding:6px 10px;background:var(--dark);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px">`
             }
         </div>`
