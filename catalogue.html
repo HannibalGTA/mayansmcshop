@@ -19,6 +19,7 @@
             --red:        #1a7a3a;
             --red-glow:   rgba(200,21,42,0.25);
             --gold:       #C9A84C;
+            --sale:       #b91c1c;
             --text:       #E8EDF5;
             --text-muted: #6B7A99;
             --text-dim:   #3D4F6E;
@@ -762,7 +763,7 @@
         .price-currency-icon { font-size: 12px; }
         .article-price-sale {
             font-family: 'Bebas Neue', sans-serif;
-            font-size: 20px; color: var(--gold); letter-spacing: 1px;
+            font-size: 20px; color: var(--sale); letter-spacing: 1px;
         }
 
         /* ── CURRENCY BADGE ── */
@@ -772,7 +773,7 @@
             letter-spacing: 0.5px; vertical-align: middle;
         }
         .currency-badge.propre { background: rgba(34,197,94,0.15); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
-        .currency-badge.sale { background: rgba(201,168,76,0.15); color: var(--gold); border: 1px solid rgba(201,168,76,0.3); }
+        .currency-badge.sale { background: rgba(185,28,28,0.15); color: var(--sale); border: 1px solid rgba(185,28,28,0.3); }
 
         /* ── MODAL DEVISE ── */
         .btn-currency {
@@ -784,16 +785,16 @@
         }
         .btn-currency:hover { transform: translateY(-2px); }
         .btn-currency.propre:hover { border-color: var(--green); background: rgba(34,197,94,0.08); }
-        .btn-currency.sale:hover { border-color: var(--gold); background: rgba(201,168,76,0.08); }
+        .btn-currency.sale:hover { border-color: var(--sale); background: rgba(185,28,28,0.08); }
         .btn-currency-price { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 1px; }
         .btn-currency.propre .btn-currency-price { color: var(--green); }
-        .btn-currency.sale .btn-currency-price { color: var(--gold); }
+        .btn-currency.sale .btn-currency-price { color: var(--sale); }
 
         /* ── TOTAL SPLIT ── */
         .total-split { display: flex; flex-direction: column; gap: 2px; text-align: right; }
         .total-split-row { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; font-weight: 700; font-family: 'Bebas Neue', sans-serif; letter-spacing: 1px; }
         .total-split-row.propre { color: var(--green); }
-        .total-split-row.sale { color: var(--gold); }
+        .total-split-row.sale { color: var(--sale); }
     </style>
 </head>
 <body>
@@ -891,6 +892,10 @@
             <button class="btn-promo" onclick="applyPromo()">APPLIQUER</button>
         </div>
         <div class="promo-applied" id="promo-applied"></div>
+        <div style="display:flex;gap:12px;padding:6px 0 2px;font-size:11px;font-weight:700;font-family:'JetBrains Mono',monospace;letter-spacing:0.5px">
+            <span style="color:var(--green)">● Argent propre</span>
+            <span style="color:var(--sale)">● Argent sale</span>
+        </div>
         <div class="cart-total" id="cart-total-wrap">
             <span class="cart-total-label">NET À PAYER</span>
             <span class="cart-total-amount" id="cart-total">0 $</span>
@@ -1129,8 +1134,9 @@ function closeCurrencyModal() {
 }
 
 function confirmCurrency(type) {
+    const id = pendingCurrencyId
     closeCurrencyModal()
-    if (pendingCurrencyId !== null) addToCart(pendingCurrencyId, type)
+    if (id !== null) addToCart(id, type)
 }
 
 function addToCart(id, currency = 'propre') {
@@ -1159,7 +1165,7 @@ function renderCartItems() {
         <div class="cart-item">
             <div style="flex:1">
                 <div class="cart-item-name">${esc(c.name)} <span class="currency-badge ${c.currency}">${c.currency==='sale'?'💸 Sale':'💵 Propre'}</span></div>
-                <div class="cart-item-price" style="color:${c.currency==='sale'?'var(--gold)':'var(--green)'}">${(c.price * c.qty).toLocaleString()} $</div>
+                <div class="cart-item-price" style="color:${c.currency==='sale'?'var(--sale)':'var(--green)'}">${(c.price * c.qty).toLocaleString()} $</div>
             </div>
             <div class="cart-qty">
                 <button class="qty-btn" onclick="changeQty(${c.id},'${c.currency}',-1)">−</button>
@@ -1209,7 +1215,7 @@ function renderTotal() {
             </div>`
     } else {
         wrap.innerHTML = `<span class="cart-total-label">NET À PAYER</span>
-            <span class="cart-total-amount" style="color:${sale>0?'var(--gold)':'var(--green)'}">${total.toLocaleString()} $</span>`
+            <span class="cart-total-amount" style="color:${sale>0?'var(--sale)':'var(--green)'}">${total.toLocaleString()} $</span>`
     }
 }
 
@@ -1242,7 +1248,7 @@ function openCheckout() {
     summary.innerHTML = cart.map(c => `
         <div class="order-line">
             <span>${esc(c.name)} x${c.qty} <span class="currency-badge ${c.currency}" style="font-size:9px">${c.currency==='sale'?'💸':'💵'}</span></span>
-            <span style="color:${c.currency==='sale'?'var(--gold)':'var(--green)'}">${(c.price * c.qty).toLocaleString()} $</span>
+            <span style="color:${c.currency==='sale'?'var(--sale)':'var(--green)'}">${(c.price * c.qty).toLocaleString()} $</span>
         </div>`).join('') +
         (appliedPromo ? `<div class="order-line" style="color:var(--red)">
             <span>🏷️ Code ${appliedPromo.code} (-${appliedPromo.taux}%)</span>
@@ -1250,8 +1256,8 @@ function openCheckout() {
         </div>` : '') +
         (propre > 0 && sale > 0
             ? `<div class="order-line"><span class="cart-total-label">TOTAL 💵</span><span class="order-total" style="color:var(--green)">${propre.toLocaleString()} $</span></div>
-               <div class="order-line"><span class="cart-total-label">TOTAL 💸</span><span class="order-total" style="color:var(--gold)">${sale.toLocaleString()} $</span></div>`
-            : `<div class="order-line"><span class="cart-total-label">TOTAL</span><span class="order-total" style="color:${sale>0?'var(--gold)':'var(--green)'}">${total.toLocaleString()} $</span></div>`)
+               <div class="order-line"><span class="cart-total-label">TOTAL 💸</span><span class="order-total" style="color:var(--sale)">${sale.toLocaleString()} $</span></div>`
+            : `<div class="order-line"><span class="cart-total-label">TOTAL</span><span class="order-total" style="color:${sale>0?'var(--sale)':'var(--green)'}">${total.toLocaleString()} $</span></div>`)
     document.getElementById('modal-checkout').classList.add('active')
 }
 
