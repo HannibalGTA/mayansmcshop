@@ -434,14 +434,22 @@ function renderOrders() {
 
     el.innerHTML = filtered.map(o => {
         const details = o.details_commande || []
-        const baseTotal = details.reduce((s,d) => s + d.prix_achat * d.quantite, 0)
+        const basePropre = details.filter(d=>d.currency_type!=='sale').reduce((s,d)=>s+d.prix_achat*d.quantite,0)
+        const baseSale = details.filter(d=>d.currency_type==='sale').reduce((s,d)=>s+d.prix_achat*d.quantite,0)
+        const baseTotal = basePropre + baseSale
         const total = o.montant_ajuste ?? baseTotal
+        const hasBoth = basePropre > 0 && baseSale > 0
         const statusClass = {'En attente':'attente','En cours':'cours','Préparée':'preparee','Terminée':'terminee','Annulée':'annulee'}[o.statut] || 'attente'
         const date = new Date(o.date_commande).toLocaleDateString('fr-FR', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})
         const username = currentUser.user_metadata?.full_name
         const isMine = o.vendeur_affecte === username
         const discordUrl = o.discord_thread_id ? `https://discord.com/channels/${GUILD_ID}/${o.discord_thread_id}` : null
         const isNew = o.statut === 'En attente' && !o.vendeur_affecte
+        const totalDisplay = hasBoth
+            ? `<span style="color:var(--green)">💵 ${basePropre.toLocaleString()} $</span> <span style="color:#b91c1c">💸 ${baseSale.toLocaleString()} $</span>`
+            : baseSale > 0
+                ? `<span style="color:#b91c1c">💸 ${total.toLocaleString()} $</span>`
+                : `<span style="color:var(--green)">💵 ${total.toLocaleString()} $</span>`
 
         return `<div class="order-card ${isNew ? 'new-order' : ''}">
             <div class="order-header" onclick="toggleOrder('${o.id}')">
@@ -451,7 +459,7 @@ function renderOrders() {
                     <div class="order-date">📅 ${date}</div>
                 </div>
                 <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-                    <div class="order-total">${total.toLocaleString()} $${o.montant_ajuste && o.montant_ajuste < baseTotal ? `<span style="font-size:12px;color:var(--text-dim);text-decoration:line-through;margin-left:6px">${baseTotal.toLocaleString()}</span>` : ''}</div>
+                    <div class="order-total" style="display:flex;gap:10px;align-items:center">${totalDisplay}${o.montant_ajuste && o.montant_ajuste < baseTotal ? `<span style="font-size:12px;color:var(--text-dim);text-decoration:line-through">${baseTotal.toLocaleString()}</span>` : ''}</div>
                     <span class="status-badge status-${statusClass}">${esc(o.statut).toUpperCase()}</span>
                     <span style="color:var(--text-dim)">▼</span>
                 </div>
@@ -460,8 +468,16 @@ function renderOrders() {
                 <table class="order-table">
                     <thead><tr><th>Article</th><th>Qté</th><th style="text-align:right">Sous-total</th></tr></thead>
                     <tbody>
-                        ${details.map(d => `<tr><td>${esc(d.nom_article)}</td><td>x${d.quantite}</td><td class="subtotal">${(d.prix_achat*d.quantite).toLocaleString()} $</td></tr>`).join('')}
-                        <tr style="font-weight:700"><td colspan="2">TOTAL</td><td class="subtotal">${total.toLocaleString()} $</td></tr>
+                        ${details.map(d => {
+                            const isSale = d.currency_type === 'sale'
+                            const icon = isSale ? '💸' : '💵'
+                            const color = isSale ? '#b91c1c' : 'var(--green)'
+                            return `<tr><td><span style="color:${color};font-size:11px;font-weight:700;margin-right:6px">${icon} ${isSale?'SALE':'PROPRE'}</span>${esc(d.nom_article)}</td><td>x${d.quantite}</td><td class="subtotal" style="color:${color}">${(d.prix_achat*d.quantite).toLocaleString()} $</td></tr>`
+                        }).join('')}
+                        ${hasBoth ? `
+                        <tr style="font-weight:700;border-top:1px solid rgba(255,255,255,0.1)"><td colspan="2" style="color:var(--green)">💵 Argent propre</td><td class="subtotal" style="color:var(--green)">${basePropre.toLocaleString()} $</td></tr>
+                        <tr style="font-weight:700"><td colspan="2" style="color:#b91c1c">💸 Argent sale</td><td class="subtotal" style="color:#b91c1c">${baseSale.toLocaleString()} $</td></tr>
+                        ` : `<tr style="font-weight:700"><td colspan="2">TOTAL</td><td class="subtotal" style="color:${baseSale>0?'#b91c1c':'var(--green)'}">${total.toLocaleString()} $</td></tr>`}
                     </tbody>
                 </table>
                 <div class="order-actions">
