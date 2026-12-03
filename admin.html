@@ -13,7 +13,7 @@
     <style>
         :root {
             --black:#080A0E;--dark:#0D1117;--dark2:#141922;--dark3:#1C2333;
-            --border:#2A3347;--red:#1a7a3a;--gold:#C9A84C;
+            --border:#2A3347;--red:#1a7a3a;--gold:#C9A84C;--sale:#b91c1c;
             --text:#E8EDF5;--text-muted:#6B7A99;--text-dim:#3D4F6E;
             --green:#22c55e;--blue:#3b82f6;--purple:#a78bfa;
             --sidebar-w:260px;
@@ -213,7 +213,7 @@
         <div class="form-grid">
             <div class="form-group full"><label class="form-label">Nom</label><input class="form-input" id="article-name" placeholder="Fusil à pompe..."></div>
             <div class="form-group"><label class="form-label">Prix propre 💵 ($)</label><input class="form-input" id="article-price" type="number" placeholder="50000"></div>
-            <div class="form-group"><label class="form-label">Prix sale 💸 ($)</label><input class="form-input" id="article-price-sale" type="number" placeholder="Optionnel"></div>
+            <div class="form-group"><label class="form-label" style="color:var(--sale)">Prix sale 💸 ($)</label><input class="form-input" id="article-price-sale" type="number" placeholder="Optionnel" style="border-color:rgba(185,28,28,0.4)"></div>
             <div class="form-group"><label class="form-label">Catégorie</label>
                 <select class="form-select" id="article-cat">
                     <option value="weapons">Armes à feu</option>
@@ -613,7 +613,7 @@ function renderCatalogue(el){
             ${a.img_url?`<img src="${esc(a.img_url)}" onerror="this.style.display='none'" alt="">`:'<div style="height:120px;background:var(--dark);display:flex;align-items:center;justify-content:center;font-size:32px">🔫</div>'}
             <div class="cat-card-body">
                 <div class="cat-card-name">${esc(a.name)}${a.badge_label?` <span style="font-size:9px;background:var(--red);color:#fff;padding:2px 6px;border-radius:3px;font-family:'JetBrains Mono',monospace">${esc(a.badge_label)}</span>`:''}</div>
-                <div class="cat-card-price">${a.price.toLocaleString()} $</div>
+                <div class="cat-card-price" style="color:var(--green)">💵 ${a.price.toLocaleString()} $${a.price_sale?`<span style="color:var(--sale);margin-left:8px">💸 ${a.price_sale.toLocaleString()} $</span>`:''}</div>
                 <div style="font-size:11px;color:${a.disponible?'var(--green)':'var(--red)'};margin-top:4px">${a.disponible?'✅ Disponible':'❌ Indisponible'}</div>
                 <div class="cat-card-actions" style="flex-wrap:wrap">
                     <button class="btn btn-secondary btn-sm" onclick="moveArticle(${a.id},'up','${activeCatTab}')" title="Monter">▲</button>
