@@ -259,10 +259,7 @@
         <input type="hidden" id="edit-order-id">
         <div id="edit-order-articles"></div>
         <button onclick="addEditLine()" style="margin:8px 0;padding:6px 12px;background:var(--dark3);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px;cursor:pointer;">➕ Ajouter un article</button>
-        <div style="margin-top:12px">
-            <label class="form-label">Montant ajusté ($)</label>
-            <input class="form-input" id="edit-montant" type="number" placeholder="Laisser vide = calculé automatiquement">
-        </div>
+        <div id="edit-split-totals" style="display:flex;gap:12px;margin:8px 0;padding:8px 12px;background:var(--dark3);border-radius:6px;font-size:12px;font-family:'JetBrains Mono',monospace;font-weight:700"></div>
         <div class="modal-actions">
             <button class="btn btn-secondary btn-sm" onclick="closeVentesModal('modal-edit-order')">Annuler</button>
             <button class="btn btn-primary btn-sm" onclick="saveOrderEdit()">💾 SAUVEGARDER</button>
@@ -292,6 +289,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON)
 let currentUser = null, accessToken = null, profile = null
 let allOrders = [], activeTab = 'disponibles'
 let lastPendingCount = -1
+let allCatalogArticles = []
 
 async function init() {
     const { data: { session } } = await sb.auth.getSession()
@@ -308,6 +306,9 @@ async function init() {
     if (avatar) document.getElementById('user-avatar').src = avatar
     await loadProfile()
     document.getElementById('auth-overlay').remove()
+    // Charger le catalogue pour le dropdown de modification
+    const { data: artData } = await sb.from('articles').select('id, name').order('name')
+    allCatalogArticles = artData || []
     await loadOrders()
     setInterval(autoRefresh, 60000)
 }
@@ -492,8 +493,15 @@ function renderOrders() {
                     </div>
                     <div class="actions-right">
                         ${isMine && o.statut === 'En cours' ? `
-                        <div class="montant-row">
-                            <input class="montant-input" id="montant-${o.id}" type="number" value="${o.montant_ajuste || baseTotal}" placeholder="Montant">
+                        <div class="montant-row" style="flex-wrap:wrap;gap:6px">
+                            ${hasBoth
+                                ? `<span style="color:#22c55e;font-weight:700;font-size:12px;font-family:'JetBrains Mono',monospace;white-space:nowrap">💵 ${basePropre.toLocaleString()} $</span>
+                                   <span style="color:#b91c1c;font-weight:700;font-size:12px;font-family:'JetBrains Mono',monospace;white-space:nowrap">💸 ${baseSale.toLocaleString()} $</span>`
+                                : baseSale > 0
+                                    ? `<span style="color:#b91c1c;font-weight:700;font-size:12px;font-family:'JetBrains Mono',monospace;white-space:nowrap">💸 ${baseSale.toLocaleString()} $</span>`
+                                    : `<span style="color:#22c55e;font-weight:700;font-size:12px;font-family:'JetBrains Mono',monospace;white-space:nowrap">💵 ${basePropre.toLocaleString()} $</span>`
+                            }
+                            <input class="montant-input" id="montant-${o.id}" type="number" value="${o.montant_ajuste || baseTotal}" placeholder="Ajuster">
                             <button class="btn-montant" onclick="saveMontant(${o.id})">💰 APPLIQUER</button>
                         </div>` : ''}
                         ${(profile?.role_vendeur || profile?.role_admin) ? `<button class="btn btn-secondary" onclick="showMateriauxCommande(${o.id})" style="font-size:11px;padding:7px 12px">🧱 Matériaux</button>` : ''}
@@ -598,47 +606,67 @@ function openEditOrder(orderId) {
     currentEditOrder = allOrders.find(o => o.id === orderId)
     if (!currentEditOrder) return
     document.getElementById('edit-order-id').value = orderId
-    document.getElementById('edit-montant').value = currentEditOrder.montant_ajuste || ''
     editLines = (currentEditOrder.details_commande || []).map(d => ({...d}))
     renderEditLines()
     document.getElementById('modal-edit-order').classList.add('active')
 }
 
+function updateEditTotals() {
+    const propre = editLines.filter(d => d.currency_type !== 'sale').reduce((s,d) => s + (d.prix_achat||0)*(d.quantite||1), 0)
+    const sale = editLines.filter(d => d.currency_type === 'sale').reduce((s,d) => s + (d.prix_achat||0)*(d.quantite||1), 0)
+    const el = document.getElementById('edit-split-totals')
+    if (!el) return
+    if (propre > 0 && sale > 0) {
+        el.innerHTML = `<span style="color:#22c55e">💵 Propre : <strong>${propre.toLocaleString()} $</strong></span><span style="color:#b91c1c">💸 Sale : <strong>${sale.toLocaleString()} $</strong></span>`
+    } else if (sale > 0) {
+        el.innerHTML = `<span style="color:#b91c1c">💸 Argent sale : <strong>${sale.toLocaleString()} $</strong></span>`
+    } else {
+        el.innerHTML = `<span style="color:#22c55e">💵 Argent propre : <strong>${propre.toLocaleString()} $</strong></span>`
+    }
+}
+
 function renderEditLines() {
+    const catOptions = allCatalogArticles.map(a => `<option value="${esc(a.name)}">`).join('')
     const el = document.getElementById('edit-order-articles')
-    el.innerHTML = editLines.map((d, i) => {
+    el.innerHTML = `<datalist id="catalog-list">${catOptions}</datalist>` +
+    editLines.map((d, i) => {
         const isSale = d.currency_type === 'sale'
         const badgeColor = isSale ? '#b91c1c' : '#22c55e'
-        const badgeBg = isSale ? 'rgba(185,28,28,0.15)' : 'rgba(34,197,94,0.15)'
         const badgeBorder = isSale ? 'rgba(185,28,28,0.4)' : 'rgba(34,197,94,0.4)'
         return `<div class="article-edit-row" style="border-left:3px solid ${badgeColor};padding-left:8px">
             <select onchange="editLines[${i}].currency_type=this.value;renderEditLines()" style="padding:6px 8px;background:var(--dark);border:1px solid ${badgeBorder};border-radius:6px;color:${badgeColor};font-size:11px;font-weight:700;cursor:pointer">
                 <option value="propre" ${!isSale?'selected':''}>💵 PROPRE</option>
                 <option value="sale" ${isSale?'selected':''}>💸 SALE</option>
             </select>
-            <input value="${esc(d.nom_article)}" onchange="editLines[${i}].nom_article=this.value" style="flex:2;padding:6px 10px;background:var(--dark);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px" placeholder="Article">
-            <input type="number" value="${d.quantite}" min="1" max="99" onchange="editLines[${i}].quantite=parseInt(this.value)||1" style="width:60px;padding:6px;background:var(--dark);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px" placeholder="Qté">
-            <input type="number" value="${d.prix_achat}" min="0" onchange="editLines[${i}].prix_achat=parseInt(this.value)||0" style="width:100px;padding:6px;background:var(--dark);border:1px solid ${badgeBorder};border-radius:6px;color:${badgeColor};font-size:12px;font-weight:700" placeholder="Prix $">
+            <input list="catalog-list" value="${esc(d.nom_article)}" onchange="editLines[${i}].nom_article=this.value" style="flex:2;padding:6px 10px;background:var(--dark);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px" placeholder="Article...">
+            <input type="number" value="${d.quantite}" min="1" max="99" onchange="editLines[${i}].quantite=parseInt(this.value)||1;updateEditTotals()" style="width:60px;padding:6px;background:var(--dark);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px" placeholder="Qté">
+            <input type="number" value="${d.prix_achat}" min="0" onchange="editLines[${i}].prix_achat=parseInt(this.value)||0;updateEditTotals()" style="width:100px;padding:6px;background:var(--dark);border:1px solid ${badgeBorder};border-radius:6px;color:${badgeColor};font-size:12px;font-weight:700" placeholder="Prix $">
             <button onclick="removeLine(${i})" style="padding:4px 8px;background:transparent;border:1px solid rgba(200,21,42,0.3);border-radius:4px;color:#ff6b7a;cursor:pointer;font-size:12px">✕</button>
         </div>`
     }).join('')
+    updateEditTotals()
 }
 
 function addEditLine() {
     editLines.push({ nom_article: '', quantite: 1, prix_achat: 0, currency_type: 'propre' })
     renderEditLines()
+    updateEditTotals()
 }
 
 function removeLine(i) {
     editLines.splice(i, 1)
     renderEditLines()
+    updateEditTotals()
 }
 
 async function saveOrderEdit() {
     const id = parseInt(document.getElementById('edit-order-id').value)
-    const montant = parseInt(document.getElementById('edit-montant').value) || null
     const validLines = editLines.filter(d => d.nom_article.trim())
     if (!validLines.length) { showToast('❌ Ajoutez au moins un article', 'error'); return }
+    // Recalculer les totaux propre/sale
+    const montPropre = validLines.filter(d => d.currency_type !== 'sale').reduce((s,d) => s + d.prix_achat*d.quantite, 0)
+    const montSale = validLines.filter(d => d.currency_type === 'sale').reduce((s,d) => s + d.prix_achat*d.quantite, 0)
+    const totalFinal = montPropre + montSale
     try {
         // Sauvegarder les détails via Edge Function (RLS compliant)
         await callApi('save_order_details', {
@@ -650,8 +678,8 @@ async function saveOrderEdit() {
                 currency_type: d.currency_type || 'propre'
             }))
         })
-        // Mettre à jour le montant si ajusté
-        await callApi('update_commande', { id, updates: { montant_ajuste: montant } })
+        // Mettre à jour les totaux recalculés
+        await callApi('update_commande', { id, updates: { montant_total: totalFinal, montant_propre: montPropre || null, montant_sale: montSale || null, montant_ajuste: null } })
         closeVentesModal('modal-edit-order')
         showToast('✅ Commande modifiée', 'success')
         await loadOrders()
