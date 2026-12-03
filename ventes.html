@@ -717,7 +717,7 @@ async function showMateriauxCommande(orderId) {
             const hasBoth = t.prix > 0 && t.prix_sale > 0
             const onlySale = t.prix === 0 && t.prix_sale > 0
             if (hasBoth) {
-                return `<div class="mat-item"><span class="mat-nom">${esc(m.nom)}</span><span class="mat-val"><span style="color:#22c55e">💵 ${t.prix.toLocaleString()} $</span> <span style="color:#b91c1c">💸 ${t.prix_sale.toLocaleString()} $</span></span></div>`
+                return `<div class="mat-item" style="flex-direction:column;align-items:flex-start;gap:4px"><span class="mat-nom">${esc(m.nom)}</span><span style="display:flex;gap:16px;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700"><span style="color:#22c55e">💵 ${t.prix.toLocaleString()} $</span><span style="color:#b91c1c">💸 ${t.prix_sale.toLocaleString()} $</span></span></div>`
             } else if (onlySale) {
                 return `<div class="mat-item"><span class="mat-nom">${esc(m.nom)}</span><span class="mat-val" style="color:#b91c1c">💸 ${t.prix_sale.toLocaleString()} $</span></div>`
             } else {
