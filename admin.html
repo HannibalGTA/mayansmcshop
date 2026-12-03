@@ -436,13 +436,20 @@ async function reloadCurrentTab(){
 }
 
 // ── DASHBOARD ─────────────────────────────────────────────────────────
-let dashFilters = { statut: [], clients: [], vendeurs: [], articles: [], cat: [] }
+let dashFilters = { statut: [], clients: [], vendeurs: [], articles: [], cat: [], currency: [] }
+
+function getOrderSplit(o) {
+    const details = o.details_commande || []
+    const propre = details.filter(d=>d.currency_type!=='sale').reduce((s,d)=>s+d.prix_achat*d.quantite,0)
+    const sale = details.filter(d=>d.currency_type==='sale').reduce((s,d)=>s+d.prix_achat*d.quantite,0)
+    return { propre, sale, total: o.montant_ajuste ?? (propre + sale) }
+}
 
 function renderDashboard(el) {
-    const totalCA = commandes.filter(o=>o.statut==='Terminée').reduce((s,o)=>{
-        const details=o.details_commande||[]
-        return s+(o.montant_ajuste??details.reduce((a,d)=>a+d.prix_achat*d.quantite,0))
-    },0)
+    const terminees = commandes.filter(o=>o.statut==='Terminée')
+    const totalCAPropre = terminees.reduce((s,o)=>s+getOrderSplit(o).propre,0)
+    const totalCASale = terminees.reduce((s,o)=>s+getOrderSplit(o).sale,0)
+    const totalCA = totalCAPropre + totalCASale
 
     let filtered = commandes
     if (dashFilters.statut && dashFilters.statut.length) filtered = filtered.filter(o => dashFilters.statut.includes(o.statut))
@@ -459,15 +466,18 @@ function renderDashboard(el) {
             return art && dashFilters.cat.includes(art.cat)
         })
     })
+    if (dashFilters.currency && dashFilters.currency.length) filtered = filtered.filter(o => {
+        const { propre, sale } = getOrderSplit(o)
+        return dashFilters.currency.some(c => c === 'propre' ? propre > 0 : sale > 0)
+    })
 
     const uniqueClients = [...new Set(commandes.map(o=>o.client_pseudo).filter(Boolean))].sort()
     const uniqueVendeurs = [...new Set(commandes.map(o=>o.vendeur_affecte).filter(Boolean))].sort()
     const uniqueArticles = [...new Set(commandes.flatMap(o=>(o.details_commande||[]).map(d=>d.nom_article)).filter(Boolean))].sort()
 
-    const totalFiltered = filtered.reduce((s,o)=>{
-        const details=o.details_commande||[]
-        return s+(o.montant_ajuste??details.reduce((a,d)=>a+d.prix_achat*d.quantite,0))
-    },0)
+    const totalPropre = filtered.reduce((s,o)=>s+getOrderSplit(o).propre,0)
+    const totalSale = filtered.reduce((s,o)=>s+getOrderSplit(o).sale,0)
+    const totalFiltered = totalPropre + totalSale
     const totalArticles = filtered.reduce((s,o)=>(o.details_commande||[]).reduce((a,d)=>a+d.quantite,0)+s,0)
 
     const statsHtml = '<div class="stats-grid">'
@@ -476,7 +486,11 @@ function renderDashboard(el) {
         +'<div class="stat-card"><div class="stat-label">En attente</div><div class="stat-value red">'+commandes.filter(o=>o.statut==='En attente').length+'</div></div>'
         +'<div class="stat-card"><div class="stat-label">En cours</div><div class="stat-value blue">'+commandes.filter(o=>o.statut==='En cours').length+'</div></div>'
         +'<div class="stat-card"><div class="stat-label">Terminées</div><div class="stat-value green">'+commandes.filter(o=>o.statut==='Terminée').length+'</div></div>'
-        +'<div class="stat-card"><div class="stat-label">CA Total</div><div class="stat-value gold">'+(totalCA/1000).toFixed(0)+'k$</div></div>'
+        +'<div class="stat-card" style="min-width:160px"><div class="stat-label">CA Total</div>'
+        +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">'
+        +(totalCAPropre>0?'<span style="color:#22c55e;font-size:13px;font-weight:700;font-family:\'JetBrains Mono\',monospace">💵 '+totalCAPropre.toLocaleString()+' $</span>':'')
+        +(totalCASale>0?'<span style="color:#b91c1c;font-size:13px;font-weight:700;font-family:\'JetBrains Mono\',monospace">💸 '+totalCASale.toLocaleString()+' $</span>':'')
+        +'</div></div>'
         +'</div>'
 
     const filtersHtml = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding:12px;background:var(--dark3);border:1px solid var(--border);border-radius:8px;align-items:center">'
@@ -485,12 +499,14 @@ function renderDashboard(el) {
         + makeDropdown('vendeurs','🎯 Vendeurs',uniqueVendeurs)
         + makeDropdown('articles','🔫 Articles',uniqueArticles)
         + makeDropdown('cat','📂 Catégorie',['weapons','others','munitions'],{weapons:'Armes à feu',others:'Équipement',munitions:'Munitions'})
-        + '<button onclick="dashFilters={statut:[],clients:[],vendeurs:[],articles:[],cat:[]};renderDashboard(document.getElementById(\'admin-content\'))" style="padding:7px 12px;border-radius:6px;font-size:12px;cursor:pointer;border:1px solid var(--border);background:var(--dark);color:var(--text-muted)">✕ Reset</button>'
+        + makeDropdown('currency','💰 Monnaie',['propre','sale'],{propre:'💵 Argent propre',sale:'💸 Argent sale'})
+        + '<button onclick="dashFilters={statut:[],clients:[],vendeurs:[],articles:[],cat:[],currency:[]};renderDashboard(document.getElementById(\'admin-content\'))" style="padding:7px 12px;border-radius:6px;font-size:12px;cursor:pointer;border:1px solid var(--border);background:var(--dark);color:var(--text-muted)">✕ Reset</button>'
         +'</div>'
 
     const bilanHtml = '<div style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap">'
         +'<div style="background:var(--dark3);border:1px solid var(--border);border-radius:6px;padding:10px 16px;font-size:12px">📦 <strong style="color:var(--text)">'+filtered.length+'</strong> <span style="color:var(--text-muted)">commandes</span></div>'
-        +'<div style="background:var(--dark3);border:1px solid var(--border);border-radius:6px;padding:10px 16px;font-size:12px">💰 <strong style="color:var(--green)">'+totalFiltered.toLocaleString()+' $</strong> <span style="color:var(--text-muted)">total</span></div>'
+        +(totalPropre>0?'<div style="background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.3);border-radius:6px;padding:10px 16px;font-size:12px">💵 <strong style="color:#22c55e">'+totalPropre.toLocaleString()+' $</strong> <span style="color:var(--text-muted)">propre</span></div>':'')
+        +(totalSale>0?'<div style="background:rgba(185,28,28,0.08);border:1px solid rgba(185,28,28,0.3);border-radius:6px;padding:10px 16px;font-size:12px">💸 <strong style="color:#b91c1c">'+totalSale.toLocaleString()+' $</strong> <span style="color:var(--text-muted)">sale</span></div>':'')
         +'<div style="background:var(--dark3);border:1px solid var(--border);border-radius:6px;padding:10px 16px;font-size:12px">🔫 <strong style="color:var(--gold)">'+totalArticles+'</strong> <span style="color:var(--text-muted)">articles</span></div>'
         +'</div>'
 
@@ -498,7 +514,12 @@ function renderDashboard(el) {
     const statusColors = {'En attente':'gold','En cours':'blue','Préparée':'purple','Terminée':'green','Annulée':'red'}
     filtered.slice(0,20).forEach(o => {
         const details = o.details_commande||[]
-        const total = (o.montant_ajuste??details.reduce((s,d)=>s+d.prix_achat*d.quantite,0)).toLocaleString()
+        const { propre, sale } = getOrderSplit(o)
+        const totalCell = (propre>0&&sale>0)
+            ? '<span style="color:#22c55e;font-size:11px">💵 '+propre.toLocaleString()+' $</span><br><span style="color:#b91c1c;font-size:11px">💸 '+sale.toLocaleString()+' $</span>'
+            : sale>0
+                ? '<span style="color:#b91c1c">💸 '+sale.toLocaleString()+' $</span>'
+                : '<span style="color:#22c55e">💵 '+propre.toLocaleString()+' $</span>'
         const articlesStr = details.slice(0,2).map(d=>d.nom_article+(d.quantite>1?' x'+d.quantite:'')).join(', ')+(details.length>2?'...':'')
         const sc = statusColors[o.statut]||'text-muted'
         rowsHtml += '<tr>'
@@ -506,7 +527,7 @@ function renderDashboard(el) {
             +'<td style="font-size:12px">'+esc(o.client_pseudo)+'</td>'
             +'<td style="font-size:12px;color:var(--text-muted)">'+esc(o.vendeur_affecte||'—')+'</td>'
             +'<td style="font-size:11px;color:var(--text-muted);max-width:160px">'+esc(articlesStr)+'</td>'
-            +'<td style="font-family:\'Bebas Neue\',sans-serif;color:var(--green)">'+total+' $</td>'
+            +'<td style="font-family:\'JetBrains Mono\',monospace;font-size:11px">'+totalCell+'</td>'
             +'<td><span style="color:var(--'+sc+');font-size:10px;font-family:\'JetBrains Mono\',monospace;font-weight:700">'+esc(o.statut)+'</span></td>'
             +'<td style="color:var(--text-dim);font-size:11px">'+new Date(o.date_commande).toLocaleDateString('fr-FR')+'</td>'
             +'<td><button class="btn btn-danger btn-sm" onclick="deleteCommande('+o.id+')">🗑️</button></td>'
@@ -522,7 +543,7 @@ function renderDashboard(el) {
         + bilanHtml
         + '<div style="max-height:400px;overflow-y:auto;border:1px solid var(--border);border-radius:8px">'
         + '<table class="data-table" style="border:none">'
-        + '<thead style="position:sticky;top:0;background:var(--dark2);z-index:10"><tr><th>Référence</th><th>Client</th><th>Vendeur</th><th>Articles</th><th>Total</th><th>Statut</th><th>Date</th><th>Action</th></tr></thead>'
+        + '<thead style="position:sticky;top:0;background:var(--dark2);z-index:10"><tr><th>Référence</th><th>Client</th><th>Vendeur</th><th>Articles</th><th>Propre / Sale</th><th>Statut</th><th>Date</th><th>Action</th></tr></thead>'
         + '<tbody>'+rowsHtml+'</tbody>'
         + '</table></div>'
 }
