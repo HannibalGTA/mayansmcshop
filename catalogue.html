@@ -755,6 +755,45 @@
             pointer-events: none;
             display: none;
         }
+
+        /* ── DUAL PRICE ── */
+        .prices-wrap { display: flex; flex-direction: column; gap: 2px; }
+        .price-row { display: flex; align-items: center; gap: 5px; }
+        .price-currency-icon { font-size: 12px; }
+        .article-price-sale {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 20px; color: var(--gold); letter-spacing: 1px;
+        }
+
+        /* ── CURRENCY BADGE ── */
+        .currency-badge {
+            font-size: 10px; padding: 2px 6px; border-radius: 4px;
+            font-weight: 700; font-family: 'JetBrains Mono', monospace;
+            letter-spacing: 0.5px; vertical-align: middle;
+        }
+        .currency-badge.propre { background: rgba(34,197,94,0.15); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+        .currency-badge.sale { background: rgba(201,168,76,0.15); color: var(--gold); border: 1px solid rgba(201,168,76,0.3); }
+
+        /* ── MODAL DEVISE ── */
+        .btn-currency {
+            flex: 1; padding: 16px 12px; border-radius: 8px; cursor: pointer;
+            border: 2px solid var(--border); background: var(--dark3);
+            color: var(--text); font-size: 13px; font-weight: 700;
+            transition: all 0.2s; display: flex; flex-direction: column;
+            align-items: center; gap: 8px;
+        }
+        .btn-currency:hover { transform: translateY(-2px); }
+        .btn-currency.propre:hover { border-color: var(--green); background: rgba(34,197,94,0.08); }
+        .btn-currency.sale:hover { border-color: var(--gold); background: rgba(201,168,76,0.08); }
+        .btn-currency-price { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 1px; }
+        .btn-currency.propre .btn-currency-price { color: var(--green); }
+        .btn-currency.sale .btn-currency-price { color: var(--gold); }
+
+        /* ── TOTAL SPLIT ── */
+        .total-split { display: flex; flex-direction: column; gap: 2px; text-align: right; }
+        .total-split-row { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; font-weight: 700; font-family: 'Bebas Neue', sans-serif; letter-spacing: 1px; }
+        .total-split-row.propre { color: var(--green); }
+        .total-split-row.sale { color: var(--gold); }
     </style>
 </head>
 <body>
@@ -852,7 +891,7 @@
             <button class="btn-promo" onclick="applyPromo()">APPLIQUER</button>
         </div>
         <div class="promo-applied" id="promo-applied"></div>
-        <div class="cart-total">
+        <div class="cart-total" id="cart-total-wrap">
             <span class="cart-total-label">NET À PAYER</span>
             <span class="cart-total-amount" id="cart-total">0 $</span>
         </div>
@@ -870,6 +909,27 @@
         <div class="modal-actions">
             <button class="btn-cancel" onclick="closeModal()">Annuler</button>
             <button class="btn-confirm" onclick="submitOrder()">TRANSMETTRE</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL CHOIX DEVISE -->
+<div class="modal-overlay" id="modal-currency">
+    <div class="modal" style="max-width:380px">
+        <div class="modal-title">💰 CHOISIR LA DEVISE</div>
+        <div id="currency-article-name" style="font-size:14px;color:var(--text-muted);margin-bottom:20px;font-weight:600"></div>
+        <div style="display:flex;gap:12px">
+            <button class="btn-currency propre" onclick="confirmCurrency('propre')">
+                💵 Argent Propre
+                <span class="btn-currency-price" id="price-propre-display">—</span>
+            </button>
+            <button class="btn-currency sale" onclick="confirmCurrency('sale')">
+                💸 Argent Sale
+                <span class="btn-currency-price" id="price-sale-display">—</span>
+            </button>
+        </div>
+        <div class="modal-actions" style="margin-top:16px">
+            <button class="btn-cancel" onclick="closeCurrencyModal()">Annuler</button>
         </div>
     </div>
 </div>
@@ -1010,15 +1070,27 @@ function renderCatalogue() {
     const tauxPromo = appliedPromo ? appliedPromo.taux : 0
 
     grid.innerHTML = items.map(a => {
-        const prix = a.price
-        const prixFinal = tauxPromo ? Math.round(prix * (1 - tauxPromo/100)) : prix
+        const hasSale = a.price_sale && a.price_sale > 0
+        const prixPropre = tauxPromo ? Math.round(a.price * (1 - tauxPromo/100)) : a.price
+        const prixSale = hasSale ? (tauxPromo ? Math.round(a.price_sale * (1 - tauxPromo/100)) : a.price_sale) : null
         const img = a.img_url
             ? `<img class="article-img" src="${esc(a.img_url)}" alt="${esc(a.name)}" onerror="this.style.display='none'">`
             : `<div class="article-img-placeholder">🔫</div>`
         const badge = a.badge_label ? `<div class="article-badge">${esc(a.badge_label)}</div>` : ''
-        const prixHtml = tauxPromo
-            ? `<div><div class="article-price-promo">${prix.toLocaleString()} $</div><div class="article-price">${prixFinal.toLocaleString()} $</div></div>`
-            : `<div class="article-price">${prix.toLocaleString()} $</div>`
+        let prixHtml
+        if (hasSale) {
+            prixHtml = `<div class="prices-wrap">
+                <div class="price-row"><span class="price-currency-icon">💵</span>${tauxPromo?`<div><div class="article-price-promo">${a.price.toLocaleString()} $</div><div class="article-price">${prixPropre.toLocaleString()} $</div></div>`:`<div class="article-price">${prixPropre.toLocaleString()} $</div>`}</div>
+                <div class="price-row"><span class="price-currency-icon">💸</span>${tauxPromo?`<div><div class="article-price-promo" style="font-size:12px;color:var(--text-dim);text-decoration:line-through">${a.price_sale.toLocaleString()} $</div><div class="article-price-sale">${prixSale.toLocaleString()} $</div></div>`:`<div class="article-price-sale">${prixSale.toLocaleString()} $</div>`}</div>
+            </div>`
+        } else {
+            prixHtml = tauxPromo
+                ? `<div><div class="article-price-promo">${a.price.toLocaleString()} $</div><div class="article-price">${prixPropre.toLocaleString()} $</div></div>`
+                : `<div class="article-price">${a.price.toLocaleString()} $</div>`
+        }
+        const addBtn = hasSale
+            ? `<button class="btn-add" onclick="pickCurrency(${a.id})">+ AJOUTER</button>`
+            : `<button class="btn-add" onclick="addToCart(${a.id},'propre')">+ AJOUTER</button>`
 
         return `<div class="article-card">
             <div class="article-img-wrap">${img}${badge}</div>
@@ -1028,7 +1100,7 @@ function renderCatalogue() {
                 ${a.description ? `<div class="article-desc" title="${esc(a.description)}">${esc(a.description)}</div>` : ''}
                 <div class="article-footer">
                     ${prixHtml}
-                    <button class="btn-add" onclick="addToCart(${a.id})">+ AJOUTER</button>
+                    ${addBtn}
                 </div>
             </div>
         </div>`
@@ -1036,12 +1108,38 @@ function renderCatalogue() {
 }
 
 // ── PANIER ────────────────────────────────────────────────────────────
-function addToCart(id) {
+let pendingCurrencyId = null
+
+function pickCurrency(id) {
     const art = catalog.find(a => a.id === id)
     if (!art) return
-    const ex = cart.find(c => c.id === id)
+    pendingCurrencyId = id
+    const taux = appliedPromo ? appliedPromo.taux : 0
+    const prixPropre = taux ? Math.round(art.price * (1 - taux/100)) : art.price
+    const prixSale = taux ? Math.round(art.price_sale * (1 - taux/100)) : art.price_sale
+    document.getElementById('currency-article-name').textContent = art.name
+    document.getElementById('price-propre-display').textContent = prixPropre.toLocaleString() + ' $'
+    document.getElementById('price-sale-display').textContent = prixSale.toLocaleString() + ' $'
+    document.getElementById('modal-currency').classList.add('active')
+}
+
+function closeCurrencyModal() {
+    document.getElementById('modal-currency').classList.remove('active')
+    pendingCurrencyId = null
+}
+
+function confirmCurrency(type) {
+    closeCurrencyModal()
+    if (pendingCurrencyId !== null) addToCart(pendingCurrencyId, type)
+}
+
+function addToCart(id, currency = 'propre') {
+    const art = catalog.find(a => a.id === id)
+    if (!art) return
+    const basePrice = currency === 'sale' && art.price_sale ? art.price_sale : art.price
+    const ex = cart.find(c => c.id === id && c.currency === currency)
     if (ex) { if (ex.qty < 99) ex.qty++ }
-    else cart.push({ id: art.id, name: art.name, price: art.price, qty: 1 })
+    else cart.push({ id: art.id, name: art.name, price: basePrice, currency, qty: 1 })
     updateCart()
     showToast('✅ ' + art.name + ' ajouté', 'success')
 }
@@ -1060,41 +1158,59 @@ function renderCartItems() {
     el.innerHTML = cart.map(c => `
         <div class="cart-item">
             <div style="flex:1">
-                <div class="cart-item-name">${esc(c.name)}</div>
-                <div class="cart-item-price">${(c.price * c.qty).toLocaleString()} $</div>
+                <div class="cart-item-name">${esc(c.name)} <span class="currency-badge ${c.currency}">${c.currency==='sale'?'💸 Sale':'💵 Propre'}</span></div>
+                <div class="cart-item-price" style="color:${c.currency==='sale'?'var(--gold)':'var(--green)'}">${(c.price * c.qty).toLocaleString()} $</div>
             </div>
             <div class="cart-qty">
-                <button class="qty-btn" onclick="changeQty(${c.id},-1)">−</button>
+                <button class="qty-btn" onclick="changeQty(${c.id},'${c.currency}',-1)">−</button>
                 <span class="qty-num">x${c.qty}</span>
-                <button class="qty-btn" onclick="changeQty(${c.id},1)">+</button>
+                <button class="qty-btn" onclick="changeQty(${c.id},'${c.currency}',1)">+</button>
             </div>
-            <button class="btn-remove-item" onclick="removeFromCart(${c.id})">✕</button>
+            <button class="btn-remove-item" onclick="removeFromCart(${c.id},'${c.currency}')">✕</button>
         </div>`).join('')
 }
 
-function changeQty(id, delta) {
-    const item = cart.find(c => c.id === id)
+function changeQty(id, currency, delta) {
+    const item = cart.find(c => c.id === id && c.currency === currency)
     if (!item) return
     item.qty = Math.max(1, Math.min(99, item.qty + delta))
     updateCart()
 }
 
-function removeFromCart(id) {
-    cart = cart.filter(c => c.id !== id)
+function removeFromCart(id, currency) {
+    cart = cart.filter(c => !(c.id === id && c.currency === currency))
     updateCart()
 }
 
-function getTotal() {
-    const base = cart.reduce((s, c) => s + c.price * c.qty, 0)
+function getTotals() {
     const taux = appliedPromo ? appliedPromo.taux : 0
-    if (!taux) return base
-    const reduced = base * (1 - taux/100)
-    // Arrondir à la centaine supérieure
-    return Math.ceil(reduced / 100) * 100
+    let propre = 0, sale = 0
+    for (const c of cart) {
+        if (c.currency === 'sale') sale += c.price * c.qty
+        else propre += c.price * c.qty
+    }
+    if (taux) {
+        propre = propre ? Math.ceil(propre * (1 - taux/100) / 100) * 100 : 0
+        sale = sale ? Math.ceil(sale * (1 - taux/100) / 100) * 100 : 0
+    }
+    return { propre, sale, total: propre + sale }
 }
 
+function getTotal() { return getTotals().total }
+
 function renderTotal() {
-    document.getElementById('cart-total').textContent = getTotal().toLocaleString() + ' $'
+    const { propre, sale, total } = getTotals()
+    const wrap = document.getElementById('cart-total-wrap')
+    if (propre > 0 && sale > 0) {
+        wrap.innerHTML = `<span class="cart-total-label">NET À PAYER</span>
+            <div class="total-split">
+                <div class="total-split-row propre"><span>💵 Propre</span><span>${propre.toLocaleString()} $</span></div>
+                <div class="total-split-row sale"><span>💸 Sale</span><span>${sale.toLocaleString()} $</span></div>
+            </div>`
+    } else {
+        wrap.innerHTML = `<span class="cart-total-label">NET À PAYER</span>
+            <span class="cart-total-amount" style="color:${sale>0?'var(--gold)':'var(--green)'}">${total.toLocaleString()} $</span>`
+    }
 }
 
 function toggleCart() {
@@ -1120,18 +1236,22 @@ async function applyPromo() {
 // ── COMMANDE ──────────────────────────────────────────────────────────
 function openCheckout() {
     if (!cart.length) return
-    const total = getTotal()
+    const { propre, sale, total } = getTotals()
+    const rawTotal = cart.reduce((s,c) => s + c.price * c.qty, 0)
     const summary = document.getElementById('order-summary')
     summary.innerHTML = cart.map(c => `
         <div class="order-line">
-            <span>${esc(c.name)} x${c.qty}</span>
-            <span>${(c.price * c.qty).toLocaleString()} $</span>
+            <span>${esc(c.name)} x${c.qty} <span class="currency-badge ${c.currency}" style="font-size:9px">${c.currency==='sale'?'💸':'💵'}</span></span>
+            <span style="color:${c.currency==='sale'?'var(--gold)':'var(--green)'}">${(c.price * c.qty).toLocaleString()} $</span>
         </div>`).join('') +
         (appliedPromo ? `<div class="order-line" style="color:var(--red)">
             <span>🏷️ Code ${appliedPromo.code} (-${appliedPromo.taux}%)</span>
-            <span>-${(cart.reduce((s,c)=>s+c.price*c.qty,0)-total).toLocaleString()} $</span>
+            <span>-${(rawTotal - total).toLocaleString()} $</span>
         </div>` : '') +
-        `<div class="order-line"><span class="cart-total-label">TOTAL</span><span class="order-total">${total.toLocaleString()} $</span></div>`
+        (propre > 0 && sale > 0
+            ? `<div class="order-line"><span class="cart-total-label">TOTAL 💵</span><span class="order-total" style="color:var(--green)">${propre.toLocaleString()} $</span></div>
+               <div class="order-line"><span class="cart-total-label">TOTAL 💸</span><span class="order-total" style="color:var(--gold)">${sale.toLocaleString()} $</span></div>`
+            : `<div class="order-line"><span class="cart-total-label">TOTAL</span><span class="order-total" style="color:${sale>0?'var(--gold)':'var(--green)'}">${total.toLocaleString()} $</span></div>`)
     document.getElementById('modal-checkout').classList.add('active')
 }
 
@@ -1150,8 +1270,8 @@ async function submitOrder() {
             showToast('❌ Limite de 3 commandes en cours atteinte', 'error')
             return
         }
-        const total = getTotal()
-        const details = cart.map(c => ({ nom_article: c.name, quantite: c.qty, prix_achat: c.price }))
+        const { propre, sale, total } = getTotals()
+        const details = cart.map(c => ({ nom_article: c.name, quantite: c.qty, prix_achat: c.price, currency_type: c.currency }))
         const data = await callApi('create_commande', {
             commande: {
                 statut: 'En attente',
@@ -1182,6 +1302,8 @@ async function submitOrder() {
                     ref,
                     details,
                     total,
+                    montant_propre: propre,
+                    montant_sale: sale,
                     promo_code: appliedPromo?.code || null,
                     promo_taux: appliedPromo?.taux || null
                 })
