@@ -1085,13 +1085,13 @@ function renderCatalogue() {
         let prixHtml
         if (hasSale) {
             prixHtml = `<div class="prices-wrap">
-                <div class="price-row"><span class="price-currency-icon">💵</span>${tauxPromo?`<div><div class="article-price-promo">${a.price.toLocaleString()} $</div><div class="article-price">${prixPropre.toLocaleString()} $</div></div>`:`<div class="article-price">${prixPropre.toLocaleString()} $</div>`}</div>
-                <div class="price-row"><span class="price-currency-icon">💸</span>${tauxPromo?`<div><div class="article-price-promo" style="font-size:12px;color:var(--text-dim);text-decoration:line-through">${a.price_sale.toLocaleString()} $</div><div class="article-price-sale">${prixSale.toLocaleString()} $</div></div>`:`<div class="article-price-sale">${prixSale.toLocaleString()} $</div>`}</div>
+                <div class="price-row" title="💵 Argent propre"><span class="price-currency-icon">💵</span>${tauxPromo?`<div><div class="article-price-promo">${a.price.toLocaleString()} $</div><div class="article-price">${prixPropre.toLocaleString()} $</div></div>`:`<div class="article-price">${prixPropre.toLocaleString()} $</div>`}</div>
+                <div class="price-row" title="💸 Argent sale"><span class="price-currency-icon">💸</span>${tauxPromo?`<div><div class="article-price-promo" style="font-size:12px;color:var(--text-dim);text-decoration:line-through">${a.price_sale.toLocaleString()} $</div><div class="article-price-sale">${prixSale.toLocaleString()} $</div></div>`:`<div class="article-price-sale">${prixSale.toLocaleString()} $</div>`}</div>
             </div>`
         } else {
             prixHtml = tauxPromo
-                ? `<div><div class="article-price-promo">${a.price.toLocaleString()} $</div><div class="article-price">${prixPropre.toLocaleString()} $</div></div>`
-                : `<div class="article-price">${a.price.toLocaleString()} $</div>`
+                ? `<div title="💵 Argent propre"><div class="article-price-promo">${a.price.toLocaleString()} $</div><div class="article-price">${prixPropre.toLocaleString()} $</div></div>`
+                : `<div class="article-price" title="💵 Argent propre">${a.price.toLocaleString()} $</div>`
         }
         const addBtn = hasSale
             ? `<button class="btn-add" onclick="pickCurrency(${a.id})">+ AJOUTER</button>`
