@@ -438,7 +438,9 @@ function renderOrders() {
         const basePropre = details.filter(d=>d.currency_type!=='sale').reduce((s,d)=>s+d.prix_achat*d.quantite,0)
         const baseSale = details.filter(d=>d.currency_type==='sale').reduce((s,d)=>s+d.prix_achat*d.quantite,0)
         const baseTotal = basePropre + baseSale
-        const total = o.montant_ajuste ?? baseTotal
+        const adjPropre = o.montant_propre_ajuste ?? basePropre
+        const adjSale = o.montant_sale_ajuste ?? baseSale
+        const total = adjPropre + adjSale
         const hasBoth = basePropre > 0 && baseSale > 0
         const statusClass = {'En attente':'attente','En cours':'cours','Préparée':'preparee','Terminée':'terminee','Annulée':'annulee'}[o.statut] || 'attente'
         const date = new Date(o.date_commande).toLocaleDateString('fr-FR', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})
@@ -447,10 +449,10 @@ function renderOrders() {
         const discordUrl = o.discord_thread_id ? `https://discord.com/channels/${GUILD_ID}/${o.discord_thread_id}` : null
         const isNew = o.statut === 'En attente' && !o.vendeur_affecte
         const totalDisplay = hasBoth
-            ? `<span style="color:var(--green)">💵 ${basePropre.toLocaleString()} $</span> <span style="color:#b91c1c">💸 ${baseSale.toLocaleString()} $</span>`
+            ? `<span style="color:var(--green)">💵 ${adjPropre.toLocaleString()} $</span> <span style="color:#b91c1c">💸 ${adjSale.toLocaleString()} $</span>`
             : baseSale > 0
-                ? `<span style="color:#b91c1c">💸 ${total.toLocaleString()} $</span>`
-                : `<span style="color:var(--green)">💵 ${total.toLocaleString()} $</span>`
+                ? `<span style="color:#b91c1c">💸 ${adjSale.toLocaleString()} $</span>`
+                : `<span style="color:var(--green)">💵 ${adjPropre.toLocaleString()} $</span>`
 
         return `<div class="order-card ${isNew ? 'new-order' : ''}">
             <div class="order-header" onclick="toggleOrder('${o.id}')">
@@ -493,16 +495,10 @@ function renderOrders() {
                     </div>
                     <div class="actions-right">
                         ${isMine && o.statut === 'En cours' ? `
-                        <div class="montant-row" style="flex-wrap:wrap;gap:6px">
-                            ${hasBoth
-                                ? `<span style="color:#22c55e;font-weight:700;font-size:12px;font-family:'JetBrains Mono',monospace;white-space:nowrap">💵 ${basePropre.toLocaleString()} $</span>
-                                   <span style="color:#b91c1c;font-weight:700;font-size:12px;font-family:'JetBrains Mono',monospace;white-space:nowrap">💸 ${baseSale.toLocaleString()} $</span>`
-                                : baseSale > 0
-                                    ? `<span style="color:#b91c1c;font-weight:700;font-size:12px;font-family:'JetBrains Mono',monospace;white-space:nowrap">💸 ${baseSale.toLocaleString()} $</span>`
-                                    : `<span style="color:#22c55e;font-weight:700;font-size:12px;font-family:'JetBrains Mono',monospace;white-space:nowrap">💵 ${basePropre.toLocaleString()} $</span>`
-                            }
-                            <input class="montant-input" id="montant-${o.id}" type="number" value="${o.montant_ajuste || baseTotal}" placeholder="Ajuster">
-                            <button class="btn-montant" onclick="saveMontant(${o.id})">💰 APPLIQUER</button>
+                        <div class="montant-row" style="flex-wrap:wrap;gap:6px;align-items:center">
+                            ${basePropre > 0 ? `<label style="display:flex;align-items:center;gap:4px;color:#22c55e;font-size:11px;font-weight:700">💵<input class="montant-input" id="montant-propre-${o.id}" type="number" value="${adjPropre}" placeholder="Propre" style="width:90px;border-color:rgba(34,197,94,0.4);color:#22c55e"></label>` : ''}
+                            ${baseSale > 0 ? `<label style="display:flex;align-items:center;gap:4px;color:#b91c1c;font-size:11px;font-weight:700">💸<input class="montant-input" id="montant-sale-${o.id}" type="number" value="${adjSale}" placeholder="Sale" style="width:90px;border-color:rgba(185,28,28,0.4);color:#b91c1c"></label>` : ''}
+                            <button class="btn-montant" onclick="saveMontantSplit(${o.id},${basePropre>0?1:0},${baseSale>0?1:0})">💰 APPLIQUER</button>
                         </div>` : ''}
                         ${(profile?.role_vendeur || profile?.role_admin) ? `<button class="btn btn-secondary" onclick="showMateriauxCommande(${o.id})" style="font-size:11px;padding:7px 12px">🧱 Matériaux</button>` : ''}
                         ${discordUrl ? `<a href="${discordUrl}" target="_blank" class="btn-discord">💬 Thread Discord</a>` : ''}
@@ -557,12 +553,21 @@ async function setStatut(id, statut) {
     } catch(e) { showToast('❌ '+e.message, 'error') }
 }
 
-async function saveMontant(id) {
-    const val = parseInt(document.getElementById('montant-'+id)?.value)
-    if (!val || val < 0) { showToast('❌ Montant invalide', 'error'); return }
+async function saveMontantSplit(id, hasPropre, hasSale) {
+    const updates = {}
+    if (hasPropre) {
+        const vp = parseInt(document.getElementById('montant-propre-'+id)?.value)
+        if (isNaN(vp) || vp < 0) { showToast('❌ Montant propre invalide', 'error'); return }
+        updates.montant_propre_ajuste = vp
+    }
+    if (hasSale) {
+        const vs = parseInt(document.getElementById('montant-sale-'+id)?.value)
+        if (isNaN(vs) || vs < 0) { showToast('❌ Montant sale invalide', 'error'); return }
+        updates.montant_sale_ajuste = vs
+    }
     try {
-        await callApi('update_commande', { id, updates: { montant_ajuste: val } })
-        showToast('✅ Montant ajusté', 'success')
+        await callApi('update_commande', { id, updates })
+        showToast('✅ Montants ajustés', 'success')
         await loadOrders()
     } catch(e) { showToast('❌ '+e.message, 'error') }
 }
