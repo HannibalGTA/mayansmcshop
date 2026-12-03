@@ -678,8 +678,10 @@ async function saveOrderEdit() {
                 currency_type: d.currency_type || 'propre'
             }))
         })
-        // Mettre à jour les totaux recalculés
-        await callApi('update_commande', { id, updates: { montant_total: totalFinal, montant_propre: montPropre || null, montant_sale: montSale || null, montant_ajuste: null } })
+        // Mettre à jour le total recalculé (montant_ajuste remis à null = auto)
+        await callApi('update_commande', { id, updates: { montant_total: totalFinal, montant_ajuste: null } })
+        // Notifier le thread Discord
+        await callApi('notify_order_update', { id, details: validLines, montant_propre: montPropre, montant_sale: montSale }).catch(() => {})
         closeVentesModal('modal-edit-order')
         showToast('✅ Commande modifiée', 'success')
         await loadOrders()
