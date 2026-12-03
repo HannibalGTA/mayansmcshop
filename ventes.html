@@ -631,10 +631,9 @@ function updateEditTotals() {
 }
 
 function renderEditLines() {
-    const catOptions = allCatalogArticles.map(a => `<option value="${esc(a.name)}">`).join('')
+    const catOpts = allCatalogArticles.map(a => `<option value="${esc(a.name)}">${esc(a.name)}</option>`).join('')
     const el = document.getElementById('edit-order-articles')
-    el.innerHTML = `<datalist id="catalog-list">${catOptions}</datalist>` +
-    editLines.map((d, i) => {
+    el.innerHTML = editLines.map((d, i) => {
         const isSale = d.currency_type === 'sale'
         const badgeColor = isSale ? '#b91c1c' : '#22c55e'
         const badgeBorder = isSale ? 'rgba(185,28,28,0.4)' : 'rgba(34,197,94,0.4)'
@@ -644,7 +643,10 @@ function renderEditLines() {
                     <option value="propre" ${!isSale?'selected':''}>💵 PROPRE</option>
                     <option value="sale" ${isSale?'selected':''}>💸 SALE</option>
                 </select>
-                <input list="catalog-list" value="${esc(d.nom_article)}" oninput="editLines[${i}].nom_article=this.value" style="flex:1;min-width:0;padding:5px 8px;background:var(--dark);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px" placeholder="Article...">
+                <select onchange="editLines[${i}].nom_article=this.value" style="flex:1;min-width:0;padding:5px 8px;background:var(--dark);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px;cursor:pointer">
+                    <option value="">— Choisir un article —</option>
+                    ${catOpts.replace(`value="${esc(d.nom_article)}"`, `value="${esc(d.nom_article)}" selected`)}
+                </select>
                 <button onclick="removeLine(${i})" style="flex-shrink:0;padding:4px 8px;background:transparent;border:1px solid rgba(200,21,42,0.3);border-radius:4px;color:#ff6b7a;cursor:pointer;font-size:13px;line-height:1">✕</button>
             </div>
             <div style="display:flex;gap:4px;align-items:center;padding-left:4px">
