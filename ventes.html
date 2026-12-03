@@ -606,17 +606,26 @@ function openEditOrder(orderId) {
 
 function renderEditLines() {
     const el = document.getElementById('edit-order-articles')
-    el.innerHTML = editLines.map((d, i) => `
-        <div class="article-edit-row">
+    el.innerHTML = editLines.map((d, i) => {
+        const isSale = d.currency_type === 'sale'
+        const badgeColor = isSale ? '#b91c1c' : '#22c55e'
+        const badgeBg = isSale ? 'rgba(185,28,28,0.15)' : 'rgba(34,197,94,0.15)'
+        const badgeBorder = isSale ? 'rgba(185,28,28,0.4)' : 'rgba(34,197,94,0.4)'
+        return `<div class="article-edit-row" style="border-left:3px solid ${badgeColor};padding-left:8px">
+            <select onchange="editLines[${i}].currency_type=this.value;renderEditLines()" style="padding:6px 8px;background:var(--dark);border:1px solid ${badgeBorder};border-radius:6px;color:${badgeColor};font-size:11px;font-weight:700;cursor:pointer">
+                <option value="propre" ${!isSale?'selected':''}>💵 PROPRE</option>
+                <option value="sale" ${isSale?'selected':''}>💸 SALE</option>
+            </select>
             <input value="${esc(d.nom_article)}" onchange="editLines[${i}].nom_article=this.value" style="flex:2;padding:6px 10px;background:var(--dark);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px" placeholder="Article">
             <input type="number" value="${d.quantite}" min="1" max="99" onchange="editLines[${i}].quantite=parseInt(this.value)||1" style="width:60px;padding:6px;background:var(--dark);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px" placeholder="Qté">
-            <input type="number" value="${d.prix_achat}" min="0" onchange="editLines[${i}].prix_achat=parseInt(this.value)||0" style="width:100px;padding:6px;background:var(--dark);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px" placeholder="Prix $">
+            <input type="number" value="${d.prix_achat}" min="0" onchange="editLines[${i}].prix_achat=parseInt(this.value)||0" style="width:100px;padding:6px;background:var(--dark);border:1px solid ${badgeBorder};border-radius:6px;color:${badgeColor};font-size:12px;font-weight:700" placeholder="Prix $">
             <button onclick="removeLine(${i})" style="padding:4px 8px;background:transparent;border:1px solid rgba(200,21,42,0.3);border-radius:4px;color:#ff6b7a;cursor:pointer;font-size:12px">✕</button>
-        </div>`).join('')
+        </div>`
+    }).join('')
 }
 
 function addEditLine() {
-    editLines.push({ nom_article: '', quantite: 1, prix_achat: 0 })
+    editLines.push({ nom_article: '', quantite: 1, prix_achat: 0, currency_type: 'propre' })
     renderEditLines()
 }
 
@@ -637,7 +646,8 @@ async function saveOrderEdit() {
             details: validLines.map(d => ({
                 nom_article: d.nom_article.trim(),
                 quantite: d.quantite,
-                prix_achat: d.prix_achat
+                prix_achat: d.prix_achat,
+                currency_type: d.currency_type || 'propre'
             }))
         })
         // Mettre à jour le montant si ajusté
