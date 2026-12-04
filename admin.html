@@ -859,14 +859,15 @@ async function moveArticle(id, direction, cat) {
     if (direction === 'up' && idx === 0) return
     if (direction === 'down' && idx === catItems.length - 1) return
     const swapIdx = direction === 'up' ? idx - 1 : idx + 1
-    const a = catItems[idx], b = catItems[swapIdx]
-    const aOrder = a.sort_order || 0, bOrder = b.sort_order || 0
+    // Normaliser tous les sort_order (0,1,2,3…) pour éviter les doublons
+    const slots = catItems.map((a, i) => ({ id: a.id, order: i }))
+    // Échanger les deux positions
+    const tmp = slots[idx].order
+    slots[idx].order = slots[swapIdx].order
+    slots[swapIdx].order = tmp
     try {
-        await Promise.all([
-            callApi('upsert_article', { id: a.id, data: { sort_order: bOrder } }),
-            callApi('upsert_article', { id: b.id, data: { sort_order: aOrder } })
-        ])
-        ;await reloadCurrentTab()
+        await Promise.all(slots.map(s => callApi('upsert_article', { id: s.id, data: { sort_order: s.order } })))
+        await reloadCurrentTab()
     } catch(e) { showToast('❌ ' + e.message, 'error') }
 }
 
